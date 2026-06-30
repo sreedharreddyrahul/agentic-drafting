@@ -1,0 +1,27 @@
+[project]
+name = "canvas-mcp"
+version = "0.1.0"
+description = "CanvasMCP — an MCP server exposing canvas-related tools."
+authors = [
+    {name = "Rahul Sreedharreddy"}
+]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "mcp (>=1.18.0)",
+    "diff-match-patch (>=20241021)"
+]
+
+[project.scripts]
+canvas-mcp = "canvas_mcp.server:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+packages = [{ include = "canvas_mcp", from = "src" }]
+
+[dependency-groups]
+dev = [
+    "ruff (>=0.13.0)"
+]

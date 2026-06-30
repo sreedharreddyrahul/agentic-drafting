@@ -1,0 +1,53 @@
+# AgenticDrafting + CanvasMCP — full stack.
+#
+#   docker compose build
+#   docker compose up
+#
+# Then open http://localhost:3000 (the app serves the built UI and the live
+# collaboration ws on the same port). CanvasMCP is internal-only; the app
+# reaches it at http://canvasmcp:8000/mcp over the compose network.
+#
+# The app calls the model via the local GLM/Ollama gateway running on the Mac
+# host (ANTHROPIC_BASE_URL=http://host.docker.internal:11434). Local-gateway
+# mode needs no API key (the server uses a dummy key when only ANTHROPIC_BASE_URL
+# is set). For real Anthropic, copy .env.example to .env and set ANTHROPIC_AUTH_TOKEN.
+
+services:
+  canvasmcp:
+    build: ./canvasmcp
+    environment:
+      # SQLite store on the named volume below (persists across rebuilds).
+      CANVASMCP_STORE: /data/store.db
+    volumes:
+      - canvasmcp-data:/data
+    expose:
+      - "8000"           # internal only; the app reaches it over the compose network
+    healthcheck:
+      # canvasmcp's HTTP endpoint returns non-2xx for a plain GET, so probe the
+      # TCP port instead: ready == :8000 is accepting connections.
+      test: ["CMD", "python", "-c", "import socket;socket.create_connection(('127.0.0.1',8000),2).close()"]
+      interval: 5s
+      timeout: 2s
+      retries: 24
+      start_period: 5s
+
+  app:
+    build: ./app
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      # CanvasMCP over the compose network (service DNS name "canvasmcp").
+      CANVAS_MCP_URL: http://canvasmcp:8000/mcp
+      # Local GLM/Ollama gateway on the Mac host (requires it running on the host).
+      ANTHROPIC_BASE_URL: http://host.docker.internal:11434
+      MODEL: glm-5.2:cloud
+      COLLAB_ENABLED: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach the host's gateway from the container
+    depends_on:
+      canvasmcp:
+        condition: service_healthy            # don't start the app until canvasmcp's :8000 is up
+
+volumes:
+  canvasmcp-data:

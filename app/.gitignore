@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store
+# CanvasMCP store spawned by the agent from this dir (own, isolated store).
+.canvasmcp/
